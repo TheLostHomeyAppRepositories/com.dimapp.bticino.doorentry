@@ -4,10 +4,195 @@ const Homey = require('homey');
 const os = require('os');
 const path = require('path');
 const { BticinoAuthentication } = require('door-entry');
+const LogManager = require('./lib/LogManager');
 
 const DEFAULT_PROXY_PORT = 3123;
 
 module.exports = class BticinoApp extends Homey.App {
+
+  /**
+   * Returns the initialized persistent diagnostic LogManager instance.
+   *
+   * @public
+   * @returns {LogManager|null} Active LogManager instance or null before initialization.
+   * @example
+   * const logManager = this.homey.app.getLogManager();
+   */
+  getLogManager() {
+    return this._logManager || null;
+  }
+
+  /**
+   * Formats variadic log arguments into a single string for persistent file logging.
+   *
+   * @private
+   * @param {Array<*>} args - Arguments passed to log/error/console methods.
+   * @returns {string} Combined log string.
+   */
+  _formatLogArgs(args) {
+    if (!Array.isArray(args) || args.length === 0) return '';
+    return args.map((item) => {
+      if (item instanceof Error) return item.stack || item.message;
+      if (typeof item === 'object' && item !== null) {
+        try {
+          return JSON.stringify(item);
+        } catch (_) {
+          return String(item);
+        }
+      }
+      return String(item);
+    }).join(' ');
+  }
+
+  /**
+   * Logs an informational message to Homey stdout and persists it to LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Log arguments.
+   * @returns {void}
+   */
+  log(...args) {
+    this._isInsideAppLog = true;
+    try {
+      super.log(...args);
+    } finally {
+      this._isInsideAppLog = false;
+    }
+    if (this._logManager) {
+      this._logManager.writeLog('INFO', 'BticinoApp', this._formatLogArgs(args));
+    }
+  }
+
+  /**
+   * Logs an error message to Homey stderr and persists it to LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Error arguments.
+   * @returns {void}
+   */
+  error(...args) {
+    this._isInsideAppLog = true;
+    try {
+      super.error(...args);
+    } finally {
+      this._isInsideAppLog = false;
+    }
+    if (this._logManager) {
+      this._logManager.writeLog('ERROR', 'BticinoApp', this._formatLogArgs(args));
+    }
+  }
+
+  /**
+   * Hooks console.log/warn/error so third-party library traces (door-entry) are captured
+   * into LogManager without duplicating Homey's native super.log/super.error outputs.
+   *
+   * @private
+   * @returns {void}
+   */
+  _installConsoleHook() {
+    if (this._originalConsole) return;
+    this._originalConsole = {
+      log: console.log.bind(console),
+      warn: console.warn.bind(console),
+      error: console.error.bind(console)
+    };
+
+    const forwardToLogManager = (level, args) => {
+      if (this._isInsideAppLog || !this._logManager || !this._logManager.isDebugEnabled()) {
+        return;
+      }
+      const message = this._formatLogArgs(args);
+      if (!message) return;
+      this._logManager.writeLog(level, 'Library', message);
+    };
+
+    console.log = (...args) => {
+      this._originalConsole.log(...args);
+      forwardToLogManager('DEBUG', args);
+    };
+
+    console.warn = (...args) => {
+      this._originalConsole.warn(...args);
+      forwardToLogManager('WARN', args);
+    };
+
+    console.error = (...args) => {
+      this._originalConsole.error(...args);
+      forwardToLogManager('ERROR', args);
+    };
+  }
+
+  /**
+   * Restores original console methods during app teardown.
+   *
+   * @private
+   * @returns {void}
+   */
+  _uninstallConsoleHook() {
+    if (!this._originalConsole) return;
+    console.log = this._originalConsole.log;
+    console.warn = this._originalConsole.warn;
+    console.error = this._originalConsole.error;
+    this._originalConsole = null;
+  }
+
+  /**
+   * Synchronizes the live debug verbosity flag across auth, proxy, certificate manager,
+   * and SIP listener instances whenever settings change.
+   *
+   * @private
+   * @returns {void}
+   */
+  _syncDebugState() {
+    const verboseLibraryDebug = this._isVerboseLibraryDebugEnabled();
+    if (this.auth) {
+      if (this.auth.opts) {
+        this.auth.opts.debug = verboseLibraryDebug;
+      }
+      if (this.auth.proxy) {
+        this.auth.proxy.debug = verboseLibraryDebug;
+      }
+      if (this.auth.certificateManager && this.auth.certificateManager.opts) {
+        this.auth.certificateManager.opts.debug = verboseLibraryDebug;
+      }
+      const listener = typeof this.auth.getSipListener === 'function' ? this.auth.getSipListener() : null;
+      if (listener && listener.opts) {
+        listener.opts.debug = verboseLibraryDebug;
+      }
+      const streamer = typeof this.auth.getVideoStreamer === 'function' ? this.auth.getVideoStreamer() : null;
+      if (streamer && streamer.opts) {
+        streamer.opts.debug = verboseLibraryDebug;
+      }
+    }
+  }
+
+  /**
+   * Registers the Homey settings listener to apply debug logging changes immediately.
+   *
+   * @private
+   * @returns {void}
+   */
+  _registerSettingsListener() {
+    if (this._onSettingsSet) return;
+    this._onSettingsSet = (key) => {
+      if (!this._logManager) return;
+      if (key === 'debug_logging_enabled' || key === 'debugEnabled') {
+        const isEnabled = this.homey.settings.get(key) === true || this.homey.settings.get(key) === 'true';
+        if (this._logManager.isDebugEnabled() !== isEnabled) {
+          this._logManager.setDebugEnabled(isEnabled);
+        }
+        this._syncDebugState();
+      } else if (key === 'debug_log_level') {
+        const lvl = String(this.homey.settings.get('debug_log_level') || 'INFO').toUpperCase().trim();
+        const normalized = (lvl === 'DEBUG') ? 'DEBUG' : 'INFO';
+        if (this._logManager.getLogLevel() !== normalized) {
+          this._logManager.setLogLevel(normalized);
+        }
+        this._syncDebugState();
+      }
+    };
+    this.homey.settings.on('set', this._onSettingsSet);
+  }
 
   /**
    * Clear all saved authentication and connection settings.
@@ -113,7 +298,7 @@ module.exports = class BticinoApp extends Homey.App {
       // Recreate a clean auth instance for subsequent logins
       this.auth = new BticinoAuthentication({
         autoOpenBrowser: false,
-        debug: this._getDebugEnabled(),
+        debug: this._isVerboseLibraryDebugEnabled(),
         proxyHost: this._getLocalIpAddress(),
         proxyPort: DEFAULT_PROXY_PORT,
         successPage: this._generateCloseWindowHtmlContent(this.homey.__('pair.success_message'), 'https://homey.app/img/heading/homey@2x.webp')
@@ -317,9 +502,37 @@ module.exports = class BticinoApp extends Homey.App {
     });
   }
 
+  /**
+   * Checks whether persistent debug logging is enabled.
+   *
+   * @private
+   * @returns {boolean} True if debug logging is enabled.
+   */
   _getDebugEnabled() {
-    const debugEnabled = this.homey.settings.get('debugEnabled');
-    return debugEnabled === true || debugEnabled === 'true';
+    if (this._logManager) {
+      return this._logManager.isDebugEnabled();
+    }
+    const debugLogging = this.homey.settings.get('debug_logging_enabled');
+    if (debugLogging !== undefined && debugLogging !== null) {
+      return debugLogging === true || debugLogging === 'true';
+    }
+    const legacyDebug = this.homey.settings.get('debugEnabled');
+    return legacyDebug === true || legacyDebug === 'true';
+  }
+
+  /**
+   * Checks whether verbose library-level DEBUG tracing is enabled.
+   *
+   * @private
+   * @returns {boolean} True when debug logging is enabled and verbosity is set to DEBUG.
+   */
+  _isVerboseLibraryDebugEnabled() {
+    if (!this._getDebugEnabled()) return false;
+    if (this._logManager) {
+      return this._logManager.getLogLevel() === 'DEBUG';
+    }
+    const level = this.homey.settings.get('debug_log_level');
+    return String(level || 'INFO').toUpperCase().trim() === 'DEBUG';
   }
 
   _getLocalIpAddress() {
@@ -378,12 +591,15 @@ module.exports = class BticinoApp extends Homey.App {
   _attachSipListenerHandlers() {
     if (!this.auth) return;
 
+    this._hasTriggeredDisconnected = false;
+
     // SIP listener event handlers
     this._onSipConnected = () => {
       this.log('[SIP] TLS connection established with server');
     };
 
     this._onSipRegistered = async () => {
+      this._hasTriggeredDisconnected = false;
       this.log('[SIP] REGISTER successful - listening for doorbell notifications');
       try {
         if (this._serviceConnectedTrigger) {
@@ -407,7 +623,10 @@ module.exports = class BticinoApp extends Homey.App {
     };
 
     this._onSipKeepalive = () => {
-      if (this._getDebugEnabled()) {
+      if (this._logManager) {
+        this._logManager.writeLog('DEBUG', 'SIP:keepalive', 'Keep-alive confirmed by server');
+      }
+      if (this._isVerboseLibraryDebugEnabled()) {
         this.log('[SIP] Keep-alive confirmed by server');
       }
     };
@@ -443,6 +662,11 @@ module.exports = class BticinoApp extends Homey.App {
 
     this._onSipDisconnected = async () => {
       this.log('[SIP] Connection lost (auto-reconnect active)');
+      if (this._hasTriggeredDisconnected) {
+        this.log('[SIP] Skipping duplicate service_disconnected trigger during active reconnection attempts');
+        return;
+      }
+      this._hasTriggeredDisconnected = true;
       try {
         if (this._serviceDisconnectedTrigger) {
           const userLanguage = this.homey.i18n.getLanguage();
@@ -554,6 +778,7 @@ module.exports = class BticinoApp extends Homey.App {
       this.auth.off('sip:callEnded', this._onSipCallEnded);
       this._onSipCallEnded = null;
     }
+    this._hasTriggeredDisconnected = false;
 
     this.log('SIP listener handlers detached');
   }
@@ -641,7 +866,7 @@ module.exports = class BticinoApp extends Homey.App {
       try {
         // Create the listener using factory method
         const listener = this.auth.createSipListener(sipAccount, certs, {
-          debug: this._getDebugEnabled(),
+          debug: this._isVerboseLibraryDebugEnabled(),
           keepAlive: true,
           autoReconnect: true
         });
@@ -734,13 +959,33 @@ module.exports = class BticinoApp extends Homey.App {
    * onInit is called when the app is initialized.
    */
   async onInit() {
-    this.log('MyApp has been initialized');
+    this._logManager = new LogManager(this, {
+      nativeLog: (...args) => {
+        this._isInsideAppLog = true;
+        try {
+          super.log(...args);
+        } finally {
+          this._isInsideAppLog = false;
+        }
+      },
+      nativeError: (...args) => {
+        this._isInsideAppLog = true;
+        try {
+          super.error(...args);
+        } finally {
+          this._isInsideAppLog = false;
+        }
+      }
+    });
+    await this._logManager.init();
+    this._installConsoleHook();
+    this._registerSettingsListener();
 
-    //this._clearSettings();
+    this.log('[BticinoApp:onInit] Application initialized');
 
     this.auth = new BticinoAuthentication({
       autoOpenBrowser: false,
-      debug: this._getDebugEnabled(),
+      debug: this._isVerboseLibraryDebugEnabled(),
       proxyHost: this._getLocalIpAddress(),
       proxyPort: DEFAULT_PROXY_PORT,
       successPage: this._generateCloseWindowHtmlContent(this.homey.__("pair.success_message"), 'https://homey.app/img/heading/homey@2x.webp')
@@ -835,19 +1080,30 @@ module.exports = class BticinoApp extends Homey.App {
    * This is the place to clean up event listeners and resources.
    */
   async onUninit() {
-    this.log('App is being destroyed, cleaning up...');
-    
+    this.log('[BticinoApp:onUninit] App is being destroyed, cleaning up...');
+
+    if (this._onSettingsSet && this.homey && this.homey.settings && typeof this.homey.settings.off === 'function') {
+      this.homey.settings.off('set', this._onSettingsSet);
+      this._onSettingsSet = null;
+    }
+
     // Stop SIP listener
     await this.stopSipListener();
-    
+
     // Detach handlers
     this._detachSipListenerHandlers();
     this._detachAuthHandlers();
-    
+
     // Shutdown auth
     if (this.auth) {
       await this.auth.shutdown();
     }
+
+    if (this._logManager) {
+      await this._logManager.flush();
+    }
+
+    this._uninstallConsoleHook();
   }
 
 };

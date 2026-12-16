@@ -1,6 +1,6 @@
 {
   "id": "com.dimapp.bticino.doorentry",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "compatibility": ">=12.4.0",
   "sdk": 3,
   "platforms": [
@@ -85,6 +85,22 @@
     "deleteAllDiagnosticFiles": {
       "method": "DELETE",
       "path": "/diagnostic/files"
+    },
+    "getLogStatus": {
+      "method": "GET",
+      "path": "/log/status"
+    },
+    "getLogDownloadFile": {
+      "method": "GET",
+      "path": "/log/download/:index"
+    },
+    "deleteAllLogs": {
+      "method": "DELETE",
+      "path": "/log/all"
+    },
+    "deleteLogFile": {
+      "method": "DELETE",
+      "path": "/log/:index"
     }
   }
 }

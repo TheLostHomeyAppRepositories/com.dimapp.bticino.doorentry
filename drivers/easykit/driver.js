@@ -5,6 +5,91 @@ const Homey = require('homey');
 
 module.exports = class BticinoLockDriver extends Homey.Driver {
 
+  /**
+   * Formats variadic log arguments into a single string for persistent file logging.
+   *
+   * @private
+   * @param {Array<*>} args - Arguments passed to log/warn/error.
+   * @returns {string} Formatted message string.
+   */
+  _formatLogArgs(args) {
+    if (!Array.isArray(args) || args.length === 0) return '';
+    return args.map((item) => {
+      if (item instanceof Error) return item.stack || item.message;
+      if (typeof item === 'object' && item !== null) {
+        try {
+          return JSON.stringify(item);
+        } catch (_) {
+          return String(item);
+        }
+      }
+      return String(item);
+    }).join(' ');
+  }
+
+  /**
+   * Logs an informational message to Homey stdout and persists it via LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Log arguments.
+   * @returns {void}
+   */
+  log(...args) {
+    const app = this.homey && this.homey.app;
+    if (app) app._isInsideAppLog = true;
+    try {
+      super.log(...args);
+    } finally {
+      if (app) app._isInsideAppLog = false;
+    }
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager && !(app && app._isInsideDeviceLog)) {
+      logManager.writeLog('INFO', 'Driver:easykit', this._formatLogArgs(args));
+    }
+  }
+
+  /**
+   * Logs a warning message to Homey stdout and persists it via LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Warning arguments.
+   * @returns {void}
+   */
+  warn(...args) {
+    const app = this.homey && this.homey.app;
+    if (app) app._isInsideAppLog = true;
+    try {
+      super.log('[WARN]', ...args);
+    } finally {
+      if (app) app._isInsideAppLog = false;
+    }
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager) {
+      logManager.writeLog('WARN', 'Driver:easykit', this._formatLogArgs(args));
+    }
+  }
+
+  /**
+   * Logs an error message to Homey stderr and persists it via LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Error arguments.
+   * @returns {void}
+   */
+  error(...args) {
+    const app = this.homey && this.homey.app;
+    if (app) app._isInsideAppLog = true;
+    try {
+      super.error(...args);
+    } finally {
+      if (app) app._isInsideAppLog = false;
+    }
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager && !(app && app._isInsideDeviceLog)) {
+      logManager.writeLog('ERROR', 'Driver:easykit', this._formatLogArgs(args));
+    }
+  }
+
   // add this private method to the class (place it outside/after onPair):
   _attachAuthHandlers(auth, session) {
     // Store bound references for later removal

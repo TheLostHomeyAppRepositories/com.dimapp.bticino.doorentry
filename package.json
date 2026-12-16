@@ -1,21 +1,21 @@
 {
   "name": "com.dimapp.bticino.doorentry",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "main": "app.js",
   "scripts": {
-    "debug": "node dev-scripts/sync-local-lib.js && homey app run --r",
-    "debug:github": "npm install && homey app run --r",
-    "install": "node dev-scripts/sync-local-lib.js && homey app install",
-    "install:github": "npm install && homey app install",
-    "publish": "node dev-scripts/publish-app.js",
-    "testcards:enable": "node dev-scripts/toggle-test-cards.js enable",
-    "testcards:disable": "node dev-scripts/toggle-test-cards.js disable"
+    "homey:debug": "node dev-scripts/sync-local-lib.js && homey app run --r",
+    "homey:debug:github": "npm install && homey app run --r",
+    "homey:install": "node dev-scripts/sync-local-lib.js && homey app install",
+    "homey:install:github": "npm install && homey app install",
+    "homey:publish": "node dev-scripts/publish-app.js",
+    "homey:testcards:enable": "node dev-scripts/toggle-test-cards.js enable",
+    "homey:testcards:disable": "node dev-scripts/toggle-test-cards.js disable"
   },
   "devDependencies": {
     "@types/homey": "npm:homey-apps-sdk-v3-types@^0.3.12"
   },
   "dependencies": {
-    "door-entry": "git+https://github.com/s-dimaio/BTicinoDoorEntry.git#v2.1.0",
+    "door-entry": "git+https://github.com/s-dimaio/BTicinoDoorEntry.git#v2.1.1",
     "h264decoder": "^1.0.0",
     "jpeg-js": "^0.4.4"
   }

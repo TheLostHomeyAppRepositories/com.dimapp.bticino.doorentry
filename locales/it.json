@@ -42,7 +42,7 @@
 			"debug_desc": "Log di debug e diagnostica API"
 		},
 		"common": {
-			"back": "Indietro",
+			"back": "Torna alle impostazioni",
 			"save": "Salva",
 			"saved": "Impostazioni salvate",
 			"confirm": "Conferma",
@@ -72,11 +72,33 @@
 		},
 		"debug": {
 			"title": "Debug e Diagnostica",
-			"subtitle": "Gestisci i log di debug ed esegui la diagnostica delle API per la risoluzione dei problemi.",
+			"subtitle": "Gestisci i file di log diagnostici ed esegui la diagnostica delle API per la risoluzione dei problemi.",
 			"legend": "Impostazioni Debug",
 			"enable_debug": "Abilita log dettagliati di debug",
 			"debug_description": "Quando abilitato, l'app registrerà informazioni dettagliate sulle chiamate API, autenticazione e connessioni SIP. Questo può aiutare a diagnosticare problemi ma potrebbe influenzare le prestazioni.",
-			"restart_note": "⚠️ Nota: Le modifiche alle impostazioni di debug avranno effetto dopo il riavvio dell'app o quando verranno stabilite nuove connessioni."
+			"restart_note": "Nota: Le modifiche alle impostazioni di debug hanno effetto immediato."
+		},
+		"logs": {
+			"legend_status": "Registrazione Log di Debug",
+			"enable_label": "Abilita file di log diagnostici",
+			"enable_help": "Registra eventi dell'app e diagnostica su file di log locali con rotazione automatica (max 3 file x 2 MB).",
+			"level_label": "Livello di dettaglio log",
+			"level_info": "Standard (INFO)",
+			"level_debug": "Dettagliato (DEBUG)",
+			"level_help": "Standard registra eventi di connessione e cambi di stato; Dettagliato include anche tracce complete di protocollo e video.",
+			"legend_files": "File di Log Diagnostici",
+			"btn_refresh": "Aggiorna",
+			"btn_clear_all": "Elimina tutti",
+			"btn_download": "Scarica",
+			"btn_delete": "Elimina",
+			"no_files": "Nessun file di log diagnostico disponibile.",
+			"download_error": "Impossibile scaricare il file di log",
+			"confirm_delete_file": "Eliminare il file di log \"{0}\"?",
+			"confirm_clear_all": "Sei sicuro di voler eliminare tutti i file di log diagnostici?",
+			"msg_file_deleted": "File di log eliminato",
+			"msg_cleared": "Tutti i file di log eliminati",
+			"refreshed": "Elenco log aggiornato",
+			"saved_level": "Livello di dettaglio log aggiornato"
 		},
 		"diagnostics": {
 			"legend": "Diagnostica API",

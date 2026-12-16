@@ -58,5 +58,9 @@
   "2.0.0": {
     "en": "(i) Added support for outdoor intercom cameras with live video viewing; \n(ii) Added the ability to capture camera snapshots in Flows and attach them to notifications; \n(iii) Added a new Flow trigger for missed doorbell calls when nobody answers; \n(iv) Updated icons with dedicated designs for cameras and locks; \n(v) General improvements.",
     "it": "(i) Aggiunto il supporto alle telecamere del videocitofono con visione video in diretta; \n(ii) Aggiunta la possibilità di scattare foto dalle telecamere nei Flow e allegarle alle notifiche; \n(iii) Aggiunto un nuovo evento Flow per le chiamate perse al campanello quando nessuno risponde; \n(iv) Aggiornate le icone con simboli dedicati per telecamere e serrature; \n(v) Miglioramenti generali."
+  },
+  "2.0.1": {
+    "en": "(i) Improved live video streaming stability when switching between cameras or between widgets and devices; \n(ii) Added diagnostic log file management in app settings; \n(iii) General improvements.",
+    "it": "(i) Migliorata la stabilità dello streaming video in diretta durante il cambio di telecamera o tra widget e dispositivo; \n(ii) Aggiunta la gestione dei file di log diagnostici nelle impostazioni dell'app; \n(iii) Miglioramenti generali."
   }
 }

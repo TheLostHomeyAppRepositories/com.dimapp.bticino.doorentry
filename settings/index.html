@@ -12,6 +12,42 @@
       --brand-color: #f36f21;
       --brand-color-hover: #e05e12;
       --brand-color-light: rgba(243, 111, 33, 0.1);
+      --bg-card: rgba(255, 255, 255, 0.7);
+      --bg-card-hover: rgba(0, 0, 0, 0.03);
+      --bg-back-btn: #ffffff;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --border-color: rgba(0, 0, 0, 0.1);
+      --border-light: rgba(0, 0, 0, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-card: rgba(44, 44, 46, 0.7);
+        --bg-card-hover: rgba(255, 255, 255, 0.05);
+        --bg-back-btn: #2c2c2e;
+        --text-primary: #f2f2f7;
+        --text-secondary: #aeaeb2;
+        --border-color: rgba(255, 255, 255, 0.12);
+        --border-light: rgba(255, 255, 255, 0.06);
+      }
+
+      .notice-box.warning {
+        background-color: rgba(255, 208, 67, 0.15);
+        border-color: rgba(255, 208, 67, 0.35);
+        color: #ffd043;
+      }
+
+      .notice-box.info {
+        background-color: rgba(243, 111, 33, 0.16);
+        border-color: rgba(243, 111, 33, 0.35);
+        color: #ffb07c;
+      }
+
+      .toast.warning {
+        background-color: #ffd043;
+        color: #1c1c1e;
+      }
     }
 
     body {
@@ -20,6 +56,8 @@
       min-height: 100vh;
       margin: 0;
       overflow-x: hidden;
+      background-color: transparent;
+      color: var(--text-primary);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
@@ -46,10 +84,10 @@
       display: block;
     }
 
-    /* Subtitle style matching GeminiAI */
+    /* Subtitle */
     .subtitle {
       font-size: 13px;
-      color: #666;
+      color: var(--text-secondary);
       line-height: 1.5;
       margin-top: 6px;
       margin-bottom: 20px;
@@ -67,10 +105,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border-color);
       border-radius: 12px;
       padding: 16px;
-      background-color: rgba(255, 255, 255, 0.6);
+      background-color: var(--bg-card);
       cursor: pointer;
       transition: background-color 0.2s, transform 0.1s, border-color 0.2s;
       text-decoration: none;
@@ -78,7 +116,7 @@
     }
 
     .menu-item:hover {
-      background-color: rgba(0, 0, 0, 0.03);
+      background-color: var(--bg-card-hover);
       border-color: var(--brand-color);
     }
 
@@ -111,12 +149,12 @@
     .menu-item-title {
       font-size: 16px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-primary);
     }
 
     .menu-item-subtitle {
       font-size: 13px;
-      color: #666;
+      color: var(--text-secondary);
     }
 
     .menu-item-arrow {
@@ -127,10 +165,13 @@
 
     /* Back Item Style */
     .back-item {
+      width: 100%;
+      box-sizing: border-box;
       margin-bottom: 20px;
-      border-color: rgba(0, 0, 0, 0.06);
-      background-color: #fff;
-      justify-content: flex-start;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-back-btn);
+      justify-content: flex-start !important;
+      align-items: center;
       gap: 10px;
       padding: 12px 16px;
     }
@@ -145,10 +186,11 @@
 
     /* Info Cards & Badges */
     .status-card {
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 16px;
-      background-color: rgba(255, 255, 255, 0.7);
+      background-color: var(--bg-card);
+      margin-top: 12px;
       margin-bottom: 20px;
     }
 
@@ -162,7 +204,7 @@
     .status-header-title {
       font-size: 15px;
       font-weight: 600;
-      color: #333;
+      color: var(--text-primary);
       margin: 0;
     }
 
@@ -189,7 +231,7 @@
       display: flex;
       justify-content: space-between;
       padding: 8px 0;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      border-bottom: 1px solid var(--border-light);
       font-size: 13px;
     }
 
@@ -198,12 +240,12 @@
     }
 
     .info-label {
-      color: #666;
+      color: var(--text-secondary);
     }
 
     .info-value {
       font-weight: 500;
-      color: #333;
+      color: var(--text-primary);
       font-family: monospace;
     }
 
@@ -232,14 +274,142 @@
       font-size: 14px;
     }
 
+    /* Native Toggle Switch & Deep Logging UI */
+    .setting-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+    }
+
+    .setting-toggle-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .setting-toggle-label {
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .setting-toggle-help {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 24px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #34c759;
+    }
+
+    .toggle-switch input:focus + .toggle-slider {
+      box-shadow: 0 0 1px #34c759;
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(20px);
+    }
+
+    .log-files-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .log-file-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background: var(--bg-card);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+      gap: 12px;
+    }
+
+    .log-file-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .log-file-title {
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-file-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      white-space: nowrap;
+    }
+
+    .log-file-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
     /* Diagnostics files list */
     .diagnostic-file-item {
       padding: 10px 12px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      border-bottom: 1px solid var(--border-light);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #fff;
+      background: var(--bg-card);
+      gap: 12px;
     }
 
     .diagnostic-file-item:last-child {
@@ -250,22 +420,30 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      flex: 1;
+      min-width: 0;
     }
 
     .diagnostic-file-name {
+      font-family: monospace;
       font-weight: 500;
       font-size: 13px;
-      color: #333;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .diagnostic-file-meta {
       font-size: 11px;
-      color: #888;
+      color: var(--text-secondary);
+      white-space: nowrap;
     }
 
     .diagnostic-file-actions {
       display: flex;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     /* Loading Spinner */
@@ -295,7 +473,7 @@
       transform: translateX(-50%);
       padding: 12px 20px;
       background-color: #28a745;
-      color: white;
+      color: #ffffff;
       border-radius: 6px;
       font-size: 14px;
       font-weight: 500;
@@ -306,6 +484,7 @@
       z-index: 1000;
       text-align: center;
       max-width: 90%;
+      word-wrap: break-word;
     }
 
     .toast.show {
@@ -314,10 +493,12 @@
 
     .toast.success {
       background-color: #28a745;
+      color: #ffffff;
     }
 
     .toast.error {
       background-color: #dc3545;
+      color: #ffffff;
     }
 
     .toast.warning {
@@ -459,33 +640,46 @@
 
       <form class="homey-form">
 
-        <!-- Section 1: Debug Logging -->
+        <!-- Section 1: Persistent Debug Logging -->
         <fieldset class="homey-form-fieldset">
-          <legend class="homey-form-legend" data-i18n="settings.debug.legend"></legend>
-
-          <div class="homey-form-group">
-            <fieldset class="homey-form-checkbox-set">
-              <label class="homey-form-checkbox">
-                <input class="homey-form-checkbox-input" type="checkbox" id="debug-enabled" name="debug-enabled" />
-                <span class="homey-form-checkbox-checkmark"></span>
-                <span class="homey-form-checkbox-text" data-i18n="settings.debug.enable_debug"></span>
-              </label>
-            </fieldset>
-            <p style="margin-top: 8px; font-size: 13px; color: #666; line-height: 1.5;"
-              data-i18n="settings.debug.debug_description"></p>
-
-            <div class="notice-box warning" style="margin-top: 12px;">
-              <span data-i18n="settings.debug.restart_note"></span>
+          <legend class="homey-form-legend" data-i18n="settings.logs.legend_status"></legend>
+          <div class="setting-toggle-row" style="margin-top: 12px;">
+            <div class="setting-toggle-info">
+              <label class="setting-toggle-label" for="enableDebugLogging" data-i18n="settings.logs.enable_label"></label>
+              <span class="setting-toggle-help" data-i18n="settings.logs.enable_help"></span>
             </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="enableDebugLogging">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div id="logLevelContainer" class="homey-form-group" style="margin-top: 14px; border-top: 1px solid var(--border-light); padding-top: 14px;">
+            <label class="homey-form-label" for="selectLogLevel" data-i18n="settings.logs.level_label"></label>
+            <select id="selectLogLevel" class="homey-form-select">
+              <option value="INFO" data-i18n="settings.logs.level_info">Standard (INFO)</option>
+              <option value="DEBUG" data-i18n="settings.logs.level_debug">Detailed (DEBUG)</option>
+            </select>
+            <small class="homey-form-help" data-i18n="settings.logs.level_help" style="margin-top: 4px; display: block; color: var(--text-secondary);"></small>
           </div>
         </fieldset>
 
-        <!-- Section 2: API Diagnostics -->
-        <fieldset class="homey-form-fieldset" style="margin-top: 30px;">
+        <!-- Section 2: Persistent Log Files -->
+        <fieldset class="homey-form-fieldset" style="margin-top: 20px;">
+          <legend class="homey-form-legend" data-i18n="settings.logs.legend_files"></legend>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; margin-bottom: 12px;">
+            <button id="btnRefreshFileList" type="button" class="homey-button-secondary-shadow homey-button-small" data-i18n="settings.logs.btn_refresh"></button>
+            <button id="btnClearAllFiles" type="button" class="homey-button-danger-shadow homey-button-small" data-i18n="settings.logs.btn_clear_all"></button>
+          </div>
+          <div id="logsFileList" class="log-files-list"></div>
+        </fieldset>
+
+        <!-- Section 3: API Diagnostics -->
+        <fieldset class="homey-form-fieldset" style="margin-top: 24px;">
           <legend class="homey-form-legend" data-i18n="settings.diagnostics.legend"></legend>
 
-          <div class="homey-form-group">
-            <p style="margin-bottom: 16px; font-size: 13px; color: #666; line-height: 1.5;"
+          <div class="homey-form-group" style="margin-top: 12px;">
+            <p style="margin-bottom: 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.5;"
               data-i18n="settings.diagnostics.description"></p>
 
             <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
@@ -505,10 +699,10 @@
 
             <!-- Diagnostics Files List -->
             <div id="diagnostics-files" style="margin-top: 16px; display: none;">
-              <h4 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 600;"
+              <h4 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);"
                 data-i18n="settings.diagnostics.available_files"></h4>
               <div id="files-list"
-                style="max-height: 280px; overflow-y: auto; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px;">
+                style="max-height: 280px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
               </div>
             </div>
           </div>
@@ -525,12 +719,12 @@
   <script type="text/javascript">
     /**
      * onHomeyReady is called when the Homey environment is loaded and ready.
-     * @param {Object} Homey - Homey Settings API instance
+     *
+     * @param {Object} Homey - Homey Settings API instance.
      */
     function onHomeyReady(Homey) {
       Homey.ready();
 
-      // UI View Elements
       const viewMenu = document.getElementById('view-menu');
       const viewAccount = document.getElementById('view-account');
       const viewDebug = document.getElementById('view-debug');
@@ -538,11 +732,12 @@
 
       /**
        * Switch between SPA views.
+       *
        * @private
-       * @param {HTMLElement} targetView - The view element to activate
+       * @param {HTMLElement} targetView - The view element to activate.
        */
       function _showView(targetView) {
-        views.forEach(v => {
+        views.forEach((v) => {
           if (v) v.classList.remove('is-active');
         });
         if (targetView) {
@@ -551,30 +746,68 @@
         window.scrollTo(0, 0);
       }
 
-      // Navigation Handlers
-      document.getElementById('nav_account').addEventListener('click', function () {
-        _showView(viewAccount);
-        _loadAccountStatus();
-      });
+      /**
+       * Escapes HTML special characters for safe DOM template rendering.
+       *
+       * @private
+       * @param {string} value - Raw text value.
+       * @returns {string} Escaped text string.
+       */
+      function _escapeHtml(value) {
+        return String(value || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
-      document.getElementById('nav_debug').addEventListener('click', function () {
-        _showView(viewDebug);
-        _loadDebugSettings();
-        _loadFilesList();
-      });
+      /**
+       * Opens a direct local download URL using Homey.openURL with hidden anchor fallback.
+       *
+       * @private
+       * @param {string} url - Direct local HTTP URL to open/download.
+       */
+      function _triggerBrowserDownload(url) {
+        if (!url || typeof url !== 'string') return;
+        try {
+          if (typeof Homey.openURL === 'function') {
+            Homey.openURL(url);
+          }
+        } catch (openErr) {
+          console.warn('[triggerBrowserDownload] Homey.openURL failed, using link fallback:', openErr);
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '';
+        a.target = '_blank';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
 
-      // Back buttons handler
-      document.querySelectorAll('.back-btn').forEach(btn => {
-        btn.addEventListener('click', function () {
-          _showView(viewMenu);
-        });
-      });
+      /**
+       * Displays a confirmation prompt using Homey.confirm with window.confirm fallback.
+       *
+       * @private
+       * @param {string} message - Confirmation prompt message.
+       * @param {Function} callback - Callback receiving (err, confirmed).
+       */
+      function _showConfirm(message, callback) {
+        if (typeof Homey.confirm === 'function') {
+          Homey.confirm(message, 'warning', callback);
+        } else {
+          const result = window.confirm(message);
+          callback(null, result);
+        }
+      }
 
       /**
        * Show a toast notification with message and style type.
+       *
        * @private
-       * @param {string} message - Message text
-       * @param {string} [type='success'] - Toast style type: 'success', 'error', 'warning'
+       * @param {string} message - Message text.
+       * @param {string} [type='success'] - Toast style type: 'success', 'error', 'warning'.
        */
       function _showToast(message, type = 'success') {
         const toast = document.getElementById('toast');
@@ -587,6 +820,47 @@
           toast.classList.remove('show');
         }, 3000);
       }
+
+      function _openAccountView() {
+        _showView(viewAccount);
+        _loadAccountStatus();
+      }
+
+      function _openDebugView() {
+        _showView(viewDebug);
+        _loadDebugSettings();
+        _fetchLogFiles();
+        _loadFilesList();
+      }
+
+      const navAccount = document.getElementById('nav_account');
+      const navDebug = document.getElementById('nav_debug');
+
+      navAccount.addEventListener('click', _openAccountView);
+      navAccount.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          _openAccountView();
+        }
+      });
+
+      navDebug.addEventListener('click', _openDebugView);
+      navDebug.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          _openDebugView();
+        }
+      });
+
+      document.querySelectorAll('.back-btn').forEach((btn) => {
+        btn.addEventListener('click', () => _showView(viewMenu));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            _showView(viewMenu);
+          }
+        });
+      });
 
       // ============================================================
       // ACCOUNT STATUS & DISCONNECTION
@@ -603,10 +877,11 @@
 
       /**
        * Load current account status from the Homey API.
+       *
        * @private
        */
       function _loadAccountStatus() {
-        Homey.api('GET', '/account/status', null, function (err, status) {
+        Homey.api('GET', '/account/status', null, (err, status) => {
           if (err) {
             console.error('Error fetching account status:', err);
             accountStatusBadge.className = 'status-badge disconnected';
@@ -645,16 +920,15 @@
         });
       }
 
-      // Handle Disconnect Button
-      btnDisconnect.addEventListener('click', function () {
-        Homey.confirm(Homey.__('settings.account.confirm_disconnect'), 'warning', function (err, confirmed) {
+      btnDisconnect.addEventListener('click', () => {
+        _showConfirm(Homey.__('settings.account.confirm_disconnect'), (err, confirmed) => {
           if (err || !confirmed) return;
 
           btnDisconnect.disabled = true;
           disconnectSpinner.style.display = 'inline-block';
           _showToast(Homey.__('settings.account.disconnecting'), 'warning');
 
-          Homey.api('POST', '/account/disconnect', null, function (apiErr, res) {
+          Homey.api('POST', '/account/disconnect', null, (apiErr, res) => {
             btnDisconnect.disabled = false;
             disconnectSpinner.style.display = 'none';
 
@@ -670,35 +944,186 @@
       });
 
       // ============================================================
-      // DEBUG SETTINGS
+      // PERSISTENT DEEP LOGGING SETTINGS & FILE MANAGEMENT
       // ============================================================
-      const debugCheckbox = document.getElementById('debug-enabled');
+      const enableDebugLogging = document.getElementById('enableDebugLogging');
+      const selectLogLevel = document.getElementById('selectLogLevel');
+      const logsFileList = document.getElementById('logsFileList');
+      const btnRefreshFileList = document.getElementById('btnRefreshFileList');
+      const btnClearAllFiles = document.getElementById('btnClearAllFiles');
 
       /**
-       * Load debug logging settings from Homey storage.
+       * Loads debug logging enabled flag and verbosity level from Homey settings.
+       *
        * @private
        */
       function _loadDebugSettings() {
-        Homey.get('debugEnabled', function (err, value) {
-          if (err) {
-            console.error('Error loading debugEnabled:', err);
-            debugCheckbox.checked = false;
+        Homey.get('debug_logging_enabled', (err, value) => {
+          if (!err && value !== null && value !== undefined) {
+            enableDebugLogging.checked = (value === true || value === 'true');
             return;
           }
-          debugCheckbox.checked = (value === true || value === 'true');
+          // Fallback to legacy setting key if not yet migrated
+          Homey.get('debugEnabled', (legacyErr, legacyValue) => {
+            if (legacyErr) {
+              enableDebugLogging.checked = false;
+              return;
+            }
+            enableDebugLogging.checked = (legacyValue === true || legacyValue === 'true');
+          });
+        });
+
+        Homey.get('debug_log_level', (err, level) => {
+          if (!err && level && selectLogLevel) {
+            selectLogLevel.value = (String(level).toUpperCase() === 'DEBUG') ? 'DEBUG' : 'INFO';
+          } else if (selectLogLevel) {
+            selectLogLevel.value = 'INFO';
+          }
         });
       }
 
-      // Auto-save on debug checkbox change
-      debugCheckbox.addEventListener('change', function () {
-        const isDebugEnabled = debugCheckbox.checked;
-        Homey.set('debugEnabled', isDebugEnabled, function (err) {
+      enableDebugLogging.addEventListener('change', () => {
+        const isEnabled = Boolean(enableDebugLogging.checked);
+        Homey.set('debug_logging_enabled', isEnabled, (err) => {
           if (err) {
-            console.error('Failed to save debugEnabled:', err);
+            console.error('Failed to save debug_logging_enabled:', err);
             _showToast(Homey.__('settings.common.error_generic'), 'error');
             return;
           }
           _showToast(Homey.__('settings.common.saved'), 'success');
+          setTimeout(() => _fetchLogFiles(), 300);
+        });
+      });
+
+      if (selectLogLevel) {
+        selectLogLevel.addEventListener('change', () => {
+          Homey.set('debug_log_level', selectLogLevel.value, (err) => {
+            if (err) {
+              _showToast(Homey.__('settings.common.error_generic') + ': ' + (err.message || err), 'error');
+              return;
+            }
+            _showToast(Homey.__('settings.logs.saved_level') || Homey.__('settings.common.saved'), 'success');
+          });
+        });
+      }
+
+      /**
+       * Fetches the rotating diagnostic log file list from /log/status.
+       *
+       * @private
+       * @param {Function} [callback] - Optional completion callback.
+       */
+      function _fetchLogFiles(callback) {
+        Homey.api('GET', '/log/status', null, (err, status) => {
+          if (err) {
+            console.error('Failed to fetch log status:', err);
+            _renderFileList([]);
+          } else {
+            _renderFileList(status && Array.isArray(status.files) ? status.files : []);
+          }
+          if (typeof callback === 'function') callback();
+        });
+      }
+
+      /**
+       * Renders rotating diagnostic log file cards into #logsFileList.
+       *
+       * @private
+       * @param {Array<Object>} files - List of log file descriptors.
+       */
+      function _renderFileList(files) {
+        logsFileList.innerHTML = '';
+        if (!files || files.length === 0) {
+          logsFileList.innerHTML = `<div class="log-file-card" style="justify-content: center;"><span style="font-size: 13px; color: var(--text-secondary);">${_escapeHtml(Homey.__('settings.logs.no_files'))}</span></div>`;
+          return;
+        }
+
+        files.forEach((file) => {
+          const card = document.createElement('div');
+          card.className = 'log-file-card';
+          const formattedDate = new Date(file.modified).toLocaleString();
+
+          card.innerHTML = `
+            <div class="log-file-info">
+              <div class="log-file-title">${_escapeHtml(file.name)}</div>
+              <div class="log-file-meta"><span>${_escapeHtml(file.sizeFormatted)}</span> &bull; <span>${_escapeHtml(formattedDate)}</span></div>
+            </div>
+            <div class="log-file-actions">
+              <button type="button" class="homey-button-secondary-shadow homey-button-small btn-download-file" data-index="${file.index}">
+                ${_escapeHtml(Homey.__('settings.logs.btn_download'))}
+              </button>
+              <button type="button" class="homey-button-danger-shadow homey-button-small btn-delete-file" data-index="${file.index}">
+                ${_escapeHtml(Homey.__('settings.logs.btn_delete'))}
+              </button>
+            </div>
+          `;
+
+          const downloadBtn = card.querySelector('.btn-download-file');
+          downloadBtn.addEventListener('click', () => _downloadLogFile(file.index, downloadBtn));
+
+          const deleteBtn = card.querySelector('.btn-delete-file');
+          deleteBtn.addEventListener('click', () => _deleteSingleLogFile(file.index, file.name));
+          logsFileList.appendChild(card);
+        });
+      }
+
+      /**
+       * Downloads a diagnostic log file by its rotation index.
+       *
+       * @private
+       * @param {number} index - Rotation index.
+       * @param {HTMLElement} buttonEl - Triggering download button element.
+       */
+      function _downloadLogFile(index, buttonEl) {
+        if (buttonEl) buttonEl.disabled = true;
+        Homey.api('GET', '/log/download/' + index, null, (err, url) => {
+          if (buttonEl) buttonEl.disabled = false;
+          if (err) {
+            return _showToast(Homey.__('settings.logs.download_error') + ': ' + (err.message || err), 'error');
+          }
+          _triggerBrowserDownload(url);
+        });
+      }
+
+      /**
+       * Deletes a single diagnostic log file after user confirmation.
+       *
+       * @private
+       * @param {number} index - Rotation index.
+       * @param {string} fileName - Display file name for confirmation prompt.
+       */
+      function _deleteSingleLogFile(index, fileName) {
+        const confirmMsg = Homey.__('settings.logs.confirm_delete_file').replace('{0}', fileName);
+        _showConfirm(confirmMsg, (err, confirmed) => {
+          if (err || !confirmed) return;
+          Homey.api('DELETE', '/log/' + index, null, (deleteErr) => {
+            if (deleteErr) {
+              return _showToast(Homey.__('settings.common.error_generic') + ': ' + (deleteErr.message || deleteErr), 'error');
+            }
+            _showToast(Homey.__('settings.logs.msg_file_deleted'), 'success');
+            _fetchLogFiles();
+          });
+        });
+      }
+
+      btnRefreshFileList.addEventListener('click', () => {
+        btnRefreshFileList.disabled = true;
+        _fetchLogFiles(() => {
+          btnRefreshFileList.disabled = false;
+          _showToast(Homey.__('settings.logs.refreshed') || 'Log list updated', 'success');
+        });
+      });
+
+      btnClearAllFiles.addEventListener('click', () => {
+        _showConfirm(Homey.__('settings.logs.confirm_clear_all'), (err, confirmed) => {
+          if (err || !confirmed) return;
+          Homey.api('DELETE', '/log/all', null, (deleteErr) => {
+            if (deleteErr) {
+              return _showToast(Homey.__('settings.common.error_generic') + ': ' + (deleteErr.message || deleteErr), 'error');
+            }
+            _showToast(Homey.__('settings.logs.msg_cleared'), 'success');
+            _fetchLogFiles();
+          });
         });
       });
 
@@ -716,10 +1141,11 @@
 
       /**
        * Load and render the list of diagnostic JSON files.
+       *
        * @private
        */
       function _loadFilesList() {
-        Homey.api('GET', '/diagnostic/files', null, function (err, result) {
+        Homey.api('GET', '/diagnostic/files', null, (err, result) => {
           if (err) {
             console.error('Failed to load files:', err);
             return;
@@ -729,18 +1155,20 @@
             diagnosticsFilesDiv.style.display = 'block';
 
             let html = '';
-            result.files.forEach(function (file) {
+            result.files.forEach((file) => {
               const date = new Date(file.created).toLocaleString();
               const sizeKB = (file.size / 1024).toFixed(2);
+              const safeName = _escapeHtml(file.filename);
+              const safeUrl = _escapeHtml(file.url);
 
-              html += '<div class="diagnostic-file-item" data-filename="' + file.filename + '">';
+              html += '<div class="diagnostic-file-item" data-filename="' + safeName + '">';
               html += '  <div class="diagnostic-file-info">';
-              html += '    <span class="diagnostic-file-name">' + file.filename + '</span>';
-              html += '    <span class="diagnostic-file-meta">' + date + ' • ' + sizeKB + ' KB</span>';
+              html += '    <span class="diagnostic-file-name">' + safeName + '</span>';
+              html += '    <span class="diagnostic-file-meta">' + _escapeHtml(date) + ' &bull; ' + sizeKB + ' KB</span>';
               html += '  </div>';
               html += '  <div class="diagnostic-file-actions">';
-              html += '    <button type="button" class="download-file homey-button-secondary-small" data-url="' + file.url + '">' + Homey.__('settings.diagnostics.download') + '</button>';
-              html += '    <button type="button" class="delete-file homey-button-danger-small" data-filename="' + file.filename + '">' + Homey.__('settings.diagnostics.delete') + '</button>';
+              html += '    <button type="button" class="download-file homey-button-secondary-shadow homey-button-small" data-url="' + safeUrl + '">' + _escapeHtml(Homey.__('settings.diagnostics.download')) + '</button>';
+              html += '    <button type="button" class="delete-file homey-button-danger-shadow homey-button-small" data-filename="' + safeName + '">' + _escapeHtml(Homey.__('settings.diagnostics.delete')) + '</button>';
               html += '  </div>';
               html += '</div>';
             });
@@ -753,18 +1181,19 @@
       }
 
       /**
-       * Delete a diagnostic file with user confirmation.
+       * Delete a diagnostic JSON file with user confirmation.
+       *
        * @private
-       * @param {string} filename - File to delete
-       * @param {HTMLElement} button - Delete button element
+       * @param {string} filename - File to delete.
+       * @param {HTMLElement} button - Delete button element.
        */
       function _deleteFile(filename, button) {
         const confirmMsg = Homey.__('settings.diagnostics.confirm_delete').replace('{{filename}}', filename);
-        Homey.confirm(confirmMsg, 'warning', function (err, confirmed) {
+        _showConfirm(confirmMsg, (err, confirmed) => {
           if (err || !confirmed) return;
 
           button.disabled = true;
-          Homey.api('DELETE', '/diagnostic/file/' + encodeURIComponent(filename), null, function (deleteErr, result) {
+          Homey.api('DELETE', '/diagnostic/file/' + encodeURIComponent(filename), null, (deleteErr, result) => {
             button.disabled = false;
             if (deleteErr || !result?.success) {
               _showToast(result?.error || Homey.__('settings.diagnostics.failed_delete'), 'error');
@@ -776,13 +1205,12 @@
         });
       }
 
-      // Fetch Plants Diagnostic
-      fetchPlantsBtn.addEventListener('click', function () {
+      fetchPlantsBtn.addEventListener('click', () => {
         fetchPlantsBtn.disabled = true;
         spinnerPlants.style.display = 'inline-block';
         _showToast(Homey.__('settings.diagnostics.fetching_plants'), 'warning');
 
-        Homey.api('GET', '/diagnostic/plants', null, function (err, result) {
+        Homey.api('GET', '/diagnostic/plants', null, (err, result) => {
           fetchPlantsBtn.disabled = false;
           spinnerPlants.style.display = 'none';
 
@@ -795,13 +1223,12 @@
         });
       });
 
-      // Fetch Modules Diagnostic
-      fetchModulesBtn.addEventListener('click', function () {
+      fetchModulesBtn.addEventListener('click', () => {
         fetchModulesBtn.disabled = true;
         spinnerModules.style.display = 'inline-block';
         _showToast(Homey.__('settings.diagnostics.fetching_modules'), 'warning');
 
-        Homey.api('GET', '/diagnostic/modules', null, function (err, result) {
+        Homey.api('GET', '/diagnostic/modules', null, (err, result) => {
           fetchModulesBtn.disabled = false;
           spinnerModules.style.display = 'none';
 
@@ -814,13 +1241,12 @@
         });
       });
 
-      // Fetch SIP Accounts Diagnostic
-      fetchSipAccountsBtn.addEventListener('click', function () {
+      fetchSipAccountsBtn.addEventListener('click', () => {
         fetchSipAccountsBtn.disabled = true;
         spinnerSip.style.display = 'inline-block';
         _showToast(Homey.__('settings.diagnostics.fetching_sip_accounts'), 'warning');
 
-        Homey.api('GET', '/diagnostic/sip-accounts', null, function (err, result) {
+        Homey.api('GET', '/diagnostic/sip-accounts', null, (err, result) => {
           fetchSipAccountsBtn.disabled = false;
           spinnerSip.style.display = 'none';
 
@@ -833,14 +1259,13 @@
         });
       });
 
-      // File actions delegation (Download & Delete)
-      filesList.addEventListener('click', function (e) {
+      filesList.addEventListener('click', (e) => {
         const downloadBtn = e.target.closest('.download-file');
         const deleteBtn = e.target.closest('.delete-file');
 
         if (downloadBtn) {
           const url = downloadBtn.getAttribute('data-url');
-          Homey.openURL(url);
+          _triggerBrowserDownload(url);
         } else if (deleteBtn) {
           const filename = deleteBtn.getAttribute('data-filename');
           _deleteFile(filename, deleteBtn);

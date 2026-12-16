@@ -23,6 +23,101 @@ const { openGate } = require('door-entry');
 module.exports = class BticinoGateDevice extends Homey.Device {
 
   /**
+   * Formats variadic log arguments into a single string for persistent file logging.
+   *
+   * @private
+   * @param {Array<*>} args - Arguments passed to log/error.
+   * @returns {string} Formatted message string.
+   */
+  _formatLogArgs(args) {
+    if (!Array.isArray(args) || args.length === 0) return '';
+    return args.map((item) => {
+      if (item instanceof Error) return item.stack || item.message;
+      if (typeof item === 'object' && item !== null) {
+        try {
+          return JSON.stringify(item);
+        } catch (_) {
+          return String(item);
+        }
+      }
+      return String(item);
+    }).join(' ');
+  }
+
+  /**
+   * Checks whether verbose library-level DEBUG tracing is enabled via LogManager.
+   *
+   * @private
+   * @returns {boolean} True when debug logging is active with DEBUG verbosity.
+   */
+  _isVerboseDebugEnabled() {
+    const app = this.homey && this.homey.app;
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager) {
+      return logManager.isDebugEnabled() && logManager.getLogLevel() === 'DEBUG';
+    }
+    const debugLogging = this.homey.settings.get('debug_logging_enabled');
+    const level = String(this.homey.settings.get('debug_log_level') || 'INFO').toUpperCase().trim();
+    return (debugLogging === true || debugLogging === 'true') && level === 'DEBUG';
+  }
+
+  /**
+   * Logs an informational message to Homey stdout and persists it via LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Log arguments.
+   * @returns {void}
+   */
+  log(...args) {
+    const app = this.homey && this.homey.app;
+    if (app) {
+      app._isInsideAppLog = true;
+      app._isInsideDeviceLog = true;
+    }
+    try {
+      super.log(...args);
+    } finally {
+      if (app) {
+        app._isInsideAppLog = false;
+        app._isInsideDeviceLog = false;
+      }
+    }
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager) {
+      const deviceTag = `Device:${typeof this.getName === 'function' ? this.getName() : 'EasyKit'}`;
+      logManager.writeLog('INFO', deviceTag, this._formatLogArgs(args));
+    }
+  }
+
+  /**
+   * Logs an error message to Homey stderr and persists it via LogManager when enabled.
+   *
+   * @public
+   * @param {...*} args - Error arguments.
+   * @returns {void}
+   */
+  error(...args) {
+    const app = this.homey && this.homey.app;
+    if (app) {
+      app._isInsideAppLog = true;
+      app._isInsideDeviceLog = true;
+    }
+    try {
+      super.error(...args);
+    } finally {
+      if (app) {
+        app._isInsideAppLog = false;
+        app._isInsideDeviceLog = false;
+      }
+    }
+    const logManager = app && typeof app.getLogManager === 'function' ? app.getLogManager() : null;
+    if (logManager) {
+      const deviceTag = `Device:${typeof this.getName === 'function' ? this.getName() : 'EasyKit'}`;
+      logManager.writeLog('ERROR', deviceTag, this._formatLogArgs(args));
+    }
+  }
+
+  /**
    * Checks whether all required credentials and settings are present in Homey settings.
    *
    * @private
@@ -151,6 +246,7 @@ module.exports = class BticinoGateDevice extends Homey.Device {
       await this._ensureCameraImageSlot();
 
       // 5. Initialize RTSP video streaming resource (live stream view only, no snapshot card)
+      this._inFlightVideoUrlPromise = null;
       await this._initCameraVideo();
 
       this.log(`[BticinoGateDevice:_initAsCameraDevice] Camera ${this.getName()} initialized successfully`);
@@ -230,7 +326,7 @@ module.exports = class BticinoGateDevice extends Homey.Device {
 
           if (!gateId) throw new Error('Missing gateId for this device');
 
-          const debugEnabled = this.homey.settings.get('debugEnabled') === true;
+          const debugEnabled = this._isVerboseDebugEnabled();
 
           this.log(`[BticinoGateDevice:_initAsLockDevice] Calling openGate for gateId=${gateId}, plantId=${plantId}`);
           await openGate(gateId, plantId, certs.cert, certs.key, sipAccount, { debug: debugEnabled });
@@ -368,8 +464,51 @@ module.exports = class BticinoGateDevice extends Homey.Device {
   }
 
   /**
+   * Checks whether a streamer instance is currently active, starting, restarting, or negotiating an INVITE.
+   *
+   * @private
+   * @param {Object|null} streamer - Video streamer instance to inspect.
+   * @returns {boolean} True if the streamer holds or is acquiring an active SIP session.
+   *
+   * @example
+   * if (this._isStreamerBusy(this._videoStreamer)) {
+   *   this.log('Streamer is busy');
+   * }
+   */
+  _isStreamerBusy(streamer) {
+    return Boolean(streamer && (streamer._activeStream || streamer._starting || streamer._restarting || streamer._inviteInFlight));
+  }
+
+  /**
+   * Serializes video startup and cross-camera switches across all camera devices on the app instance.
+   *
+   * @private
+   * @async
+   * @param {Object} app - Homey application instance.
+   * @param {Function} taskFn - Async startup function to execute sequentially.
+   * @returns {Promise<*>} Result of `taskFn`.
+   *
+   * @example
+   * return this._runSerializedVideoSwitch(app, async () => ({ url: 'rtsp://127.0.0.1/live' }));
+   */
+  async _runSerializedVideoSwitch(app, taskFn) {
+    const prevQueue = app._videoSwitchQueue || Promise.resolve();
+    let releaseLock;
+    const lockBarrier = new Promise((resolve) => {
+      releaseLock = resolve;
+    });
+    app._videoSwitchQueue = lockBarrier;
+    try {
+      await prevQueue.catch(() => {});
+      return await taskFn();
+    } finally {
+      releaseLock();
+    }
+  }
+
+  /**
    * Handles RTSP video stream URL requests from Homey video player.
-   * Coordinates with BticinoAuthentication to create and start BticinoVideoStreamer.
+   * Deduplicates concurrent requests on the same camera and coordinates cross-camera switches with BticinoAuthentication.
    *
    * @private
    * @async
@@ -379,69 +518,105 @@ module.exports = class BticinoGateDevice extends Homey.Device {
    * const { url } = await this._handleVideoUrlRequest();
    */
   async _handleVideoUrlRequest() {
-    try {
-      this.log('[BticinoGateDevice:_handleVideoUrlRequest] Video URL requested by Homey player');
+    if (this._inFlightVideoUrlPromise) {
+      this.log('[BticinoGateDevice:_handleVideoUrlRequest] Joining in-flight video URL request');
+      return await this._inFlightVideoUrlPromise;
+    }
 
-      if (!this._hasRequiredCredentials()) {
-        await this.setUnavailable(this.homey.__('device.account_disconnected')).catch(this.error);
-        throw new Error('Account disconnected or missing credentials');
-      }
+    const requestPromise = (async () => {
+      try {
+        this.log('[BticinoGateDevice:_handleVideoUrlRequest] Video URL requested by Homey player');
 
-      const sipAccount = this.homey.settings.get('sip_account');
-      const certs = this.homey.settings.get('certificates');
-      const app = this.homey.app;
+        if (!this._hasRequiredCredentials()) {
+          await this.setUnavailable(this.homey.__('device.account_disconnected')).catch(this.error);
+          throw new Error('Account disconnected or missing credentials');
+        }
 
-      if (!app || !app.auth) {
-        throw new Error('Application authentication orchestrator not available');
-      }
+        const sipAccount = this.homey.settings.get('sip_account');
+        const certs = this.homey.settings.get('certificates');
+        const app = this.homey.app;
 
-      const debugEnabled = this.homey.settings.get('debugEnabled') === true;
-      const localGatewayIp = this.getSetting('gatewayIp') || null;
+        if (!app || !app.auth) {
+          throw new Error('Application authentication orchestrator not available');
+        }
 
-      // Reset video streamer if it was previously stopped or inactive
-      if (this._videoStreamer && !this._videoStreamer._activeStream) {
-        this.log('[BticinoGateDevice:_handleVideoUrlRequest] Clearing inactive video streamer instance');
-        this._videoStreamer = null;
-      }
+        const debugEnabled = this._isVerboseDebugEnabled();
+        const localGatewayIp = this.getSetting('gatewayIp') || null;
 
-      // Obtain or create video streamer instance
-      if (!this._videoStreamer) {
-        this.log('[BticinoGateDevice:_handleVideoUrlRequest] Creating new BticinoVideoStreamer...');
-        this._videoStreamer = app.auth.createVideoStreamer(sipAccount, certs, {
-          debug: debugEnabled,
-          localGatewayIp
+        // Immediately cancel any active or dialing streamer held by another camera device before waiting for the switch queue
+        const preSharedStreamer = typeof app.auth.getVideoStreamer === 'function' ? app.auth.getVideoStreamer() : null;
+        if (preSharedStreamer && preSharedStreamer !== this._videoStreamer) {
+          this.log('[BticinoGateDevice:_handleVideoUrlRequest] Stopping active stream held by another camera device...');
+          await app.auth.stopVideoStreamer();
+        }
+
+        return await this._runSerializedVideoSwitch(app, async () => {
+          // Clear reference only if our streamer is genuinely idle (never wipe an in-progress dialer)
+          if (this._videoStreamer && !this._isStreamerBusy(this._videoStreamer)) {
+            this.log('[BticinoGateDevice:_handleVideoUrlRequest] Clearing inactive video streamer instance');
+            this._videoStreamer = null;
+          }
+
+          // Re-check after acquiring the switch lock in case another device created a streamer concurrently
+          const sharedStreamer = typeof app.auth.getVideoStreamer === 'function' ? app.auth.getVideoStreamer() : null;
+          if (sharedStreamer && sharedStreamer !== this._videoStreamer) {
+            this.log('[BticinoGateDevice:_handleVideoUrlRequest] Stopping active stream held by another camera device...');
+            await app.auth.stopVideoStreamer();
+          }
+
+          // Obtain or create video streamer instance
+          if (!this._videoStreamer) {
+            this._loggedFirstStreamKeyframe = false;
+            this.log('[BticinoGateDevice:_handleVideoUrlRequest] Creating new BticinoVideoStreamer...');
+            const createdStreamer = app.auth.createVideoStreamer(sipAccount, certs, {
+              debug: debugEnabled,
+              localGatewayIp
+            });
+            this._videoStreamer = createdStreamer;
+
+            createdStreamer.on('snapshot', (keyframeBuffer) => {
+              this._handleSnapshotCaptured(keyframeBuffer);
+            });
+
+            createdStreamer.on('error', (err) => {
+              this.error('[BticinoGateDevice:_handleVideoUrlRequest] Video streamer error:', err && err.message);
+            });
+
+            createdStreamer.on('streamStopped', () => {
+              this.log('[BticinoGateDevice:_handleVideoUrlRequest] Video stream stopped');
+              this._loggedFirstStreamKeyframe = false;
+              if (this._videoStreamer === createdStreamer) {
+                this._videoStreamer = null;
+              }
+            });
+          }
+
+          // Camera ID & Channel Index: resolve from settings, store, or device data
+          const cameraId = await this._resolveCameraId();
+          const cameraIndex = Number(this.getSetting('cameraIndex') || this.getStoreValue('cameraIndex') || 1);
+
+          this.log(`[BticinoGateDevice:_handleVideoUrlRequest] Starting stream for cameraId: ${cameraId || 'default'} (channel: ${cameraIndex})`);
+          const { rtspUrl } = await this._videoStreamer.startStream(cameraId, { cameraIndex });
+          this.log(`[BticinoGateDevice:_handleVideoUrlRequest] RTSP stream ready at: ${rtspUrl}`);
+
+          return { url: rtspUrl };
         });
-
-        this._videoStreamer.on('snapshot', (keyframeBuffer) => {
-          this._handleSnapshotCaptured(keyframeBuffer);
-        });
-
-        this._videoStreamer.on('jpeg', (jpegBuffer) => {
-          this._handleJpegSnapshotCaptured(jpegBuffer);
-        });
-
-        this._videoStreamer.on('error', (err) => {
-          this.error('[BticinoGateDevice:_handleVideoUrlRequest] Video streamer error:', err && err.message);
-        });
-
-        this._videoStreamer.on('streamStopped', () => {
-          this.log('[BticinoGateDevice:_handleVideoUrlRequest] Video stream stopped');
+      } catch (err) {
+        if (this._videoStreamer && !this._isStreamerBusy(this._videoStreamer)) {
           this._videoStreamer = null;
-        });
+        }
+        this.error('[BticinoGateDevice:_handleVideoUrlRequest] Failed to start video stream:', err && err.message);
+        throw err;
       }
+    })();
 
-      // Camera ID & Channel Index: resolve from settings, store, or device data
-      const cameraId = await this._resolveCameraId();
-      const cameraIndex = Number(this.getSetting('cameraIndex') || this.getStoreValue('cameraIndex') || 1);
-
-      this.log(`[BticinoGateDevice:_handleVideoUrlRequest] Starting stream for cameraId: ${cameraId || 'default'} (channel: ${cameraIndex})`);
-      const { rtspUrl } = await this._videoStreamer.startStream(cameraId, { cameraIndex });
-      this.log(`[BticinoGateDevice:_handleVideoUrlRequest] RTSP stream ready at: ${rtspUrl}`);
-
-      return { url: rtspUrl };
-    } catch (err) {
-      this.error('[BticinoGateDevice:_handleVideoUrlRequest] Failed to start video stream:', err && err.message);
-      throw err;
+    this._inFlightVideoUrlPromise = requestPromise;
+    try {
+      return await requestPromise;
+    } finally {
+      if (this._inFlightVideoUrlPromise === requestPromise) {
+        this._inFlightVideoUrlPromise = null;
+      }
     }
   }
 
@@ -532,7 +707,10 @@ module.exports = class BticinoGateDevice extends Homey.Device {
   _handleSnapshotCaptured(keyframeBuffer) {
     if (!Buffer.isBuffer(keyframeBuffer) || keyframeBuffer.length === 0) return;
     this._lastSnapshotBuffer = keyframeBuffer;
-    this.log(`[BticinoGateDevice:_handleSnapshotCaptured] Keyframe snapshot captured (${keyframeBuffer.length} bytes)`);
+    if (!this._loggedFirstStreamKeyframe) {
+      this._loggedFirstStreamKeyframe = true;
+      this.log(`[BticinoGateDevice:_handleSnapshotCaptured] First keyframe received (${keyframeBuffer.length} bytes)`);
+    }
   }
 
   /**
@@ -759,7 +937,8 @@ module.exports = class BticinoGateDevice extends Homey.Device {
         retryDelayMs,
         sipAccount,
         certs,
-        localGatewayIp
+        localGatewayIp,
+        debug: this._isVerboseDebugEnabled()
       });
 
       if (!Buffer.isBuffer(jpegBuffer) || jpegBuffer.length === 0) {
@@ -800,6 +979,7 @@ module.exports = class BticinoGateDevice extends Homey.Device {
       clearTimeout(this._autoCloseTimeout);
       this._autoCloseTimeout = null;
     }
+    this._inFlightVideoUrlPromise = null;
     if (this._videoStreamer) {
       try {
         await this._videoStreamer.stopStream();
@@ -822,6 +1002,7 @@ module.exports = class BticinoGateDevice extends Homey.Device {
       clearTimeout(this._autoCloseTimeout);
       this._autoCloseTimeout = null;
     }
+    this._inFlightVideoUrlPromise = null;
     if (this._videoStreamer) {
       try {
         await this._videoStreamer.stopStream();

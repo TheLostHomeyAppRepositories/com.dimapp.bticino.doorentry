@@ -42,7 +42,7 @@
 			"debug_desc": "Debug logging and API diagnostics"
 		},
 		"common": {
-			"back": "Back",
+			"back": "Back to settings",
 			"save": "Save",
 			"saved": "Settings saved",
 			"confirm": "Confirm",
@@ -72,11 +72,33 @@
 		},
 		"debug": {
 			"title": "Debug & Diagnostics",
-			"subtitle": "Manage debug logging and generate API diagnostics for troubleshooting.",
+			"subtitle": "Manage diagnostic log files and generate API diagnostics for troubleshooting.",
 			"legend": "Debug Settings",
 			"enable_debug": "Enable detailed debug logging",
 			"debug_description": "When enabled, the app will log detailed information about API calls, authentication, and SIP connections. This can help diagnose issues but may impact performance.",
-			"restart_note": "⚠️ Note: Changes to debug settings will take effect after restarting the app or when new connections are established."
+			"restart_note": "Note: Changes to debug settings take effect immediately."
+		},
+		"logs": {
+			"legend_status": "Debug Logging",
+			"enable_label": "Enable diagnostic log file",
+			"enable_help": "Records application events and diagnostics to local rotating log files (max 3 files x 2 MB).",
+			"level_label": "Log detail level",
+			"level_info": "Standard (INFO)",
+			"level_debug": "Detailed (DEBUG)",
+			"level_help": "Standard records connection events and state changes; Detailed also includes full protocol and video traces.",
+			"legend_files": "Diagnostic Log Files",
+			"btn_refresh": "Refresh",
+			"btn_clear_all": "Delete all",
+			"btn_download": "Download",
+			"btn_delete": "Delete",
+			"no_files": "No diagnostic log files available.",
+			"download_error": "Unable to download log file",
+			"confirm_delete_file": "Delete log file \"{0}\"?",
+			"confirm_clear_all": "Are you sure you want to delete all diagnostic log files?",
+			"msg_file_deleted": "Log file deleted",
+			"msg_cleared": "All log files deleted",
+			"refreshed": "Log list updated",
+			"saved_level": "Log detail level updated"
 		},
 		"diagnostics": {
 			"legend": "API Diagnostics",
